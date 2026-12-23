@@ -22,10 +22,10 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build universal ZIP
-        run: node generate-universal.js --zip
+        run: npm run build:zip
         working-directory: packages/build
 
       - name: Create GitHub Release
