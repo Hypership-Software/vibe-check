@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { OG_IMAGE_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,22 +17,20 @@ const geistMono = Geist_Mono({
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 const title = "Vibe Check — Production Readiness Scanner for AI-Built Apps";
-const shortTitle = "Vibe Check";
 const description =
   "Free, open-source Claude Code plugin that scans AI-generated codebases for hidden production risks across security, payments, auth, and more. Built for vibe coders using Cursor, Lovable, Bolt, v0, and Claude Code.";
-const url = "https://vibe-check.cloud";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(url),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: title,
-    template: `%s | ${shortTitle}`,
+    template: `%s | ${SITE_NAME}`,
   },
   description,
-  authors: [{ name: "Vibe Check", url }],
-  creator: "Vibe Check",
-  publisher: "Vibe Check",
-  applicationName: shortTitle,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  applicationName: SITE_NAME,
   category: "Developer Tools",
   classification: "Software Development",
   referrer: "origin-when-cross-origin",
@@ -47,16 +46,16 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: url,
+    canonical: SITE_URL,
   },
   openGraph: {
     title,
     description,
-    url,
-    siteName: shortTitle,
+    url: SITE_URL,
+    siteName: SITE_NAME,
     images: [
       {
-        url: "/vibe-check-og.png",
+        url: OG_IMAGE_PATH,
         width: 1200,
         height: 630,
         alt: "Vibe Check — Production readiness scanner for AI-built apps",
@@ -69,7 +68,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/vibe-check-og.png"],
+    images: [OG_IMAGE_PATH],
     site: "@vibecheckcloud",
   },
   icons: {

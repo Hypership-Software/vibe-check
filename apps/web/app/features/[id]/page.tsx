@@ -1,17 +1,27 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { FEATURES } from '@/lib/features';
+import { FEATURES, type FeatureId } from '@/lib/features';
 import { FEATURE_ICONS } from '@/lib/feature-icons';
 import { getFeatureContent } from '@/lib/content/loader';
-import { SiteHeader } from '@/components/game/game-header';
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { JsonLd } from '@/components/json-ld';
+import { SiteHeader } from '@/components/site-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { ApproachContent } from '@/components/approach-content';
 import { SiteFooter } from '@/components/site-footer';
-import { getFeatureArticleJsonLd, getBreadcrumbJsonLd, safeJsonLd } from '@/lib/seo';
+import { getBreadcrumbJsonLd, getFeatureArticleJsonLd } from '@/lib/seo';
 import { getRelatedFeatures } from '@/lib/feature-relations';
+import { OG_IMAGE_PATH, SITE_NAME, SITE_URL } from '@/lib/site';
+import type { FeatureContent } from '@/lib/types/feature-content';
+
+const RECOMMENDATION_LABELS: Record<FeatureContent['smartMove']['recommendation'], string> = {
+  'fix-it': 'Fix it yourself',
+  'use-a-service': 'Use a service',
+  depends: 'It depends',
+};
 
 export const dynamicParams = false;
 
@@ -36,31 +46,29 @@ export async function generateMetadata({
     title,
     description,
     alternates: {
-      canonical: `https://vibe-check.cloud/features/${id}`,
+      canonical: `${SITE_URL}/features/${id}`,
     },
     openGraph: {
       title: `${feature.name} Checklist for AI-Built Apps — Vibe Check`,
       description,
-      url: `https://vibe-check.cloud/features/${id}`,
+      url: `${SITE_URL}/features/${id}`,
       images: [
         {
-          url: "/vibe-check-og.png",
+          url: OG_IMAGE_PATH,
           width: 1200,
           height: 630,
           alt: `${feature.name} production readiness guide — Vibe Check`,
         },
       ],
       type: "article",
-      ...(content?.dangerZone && {
-        section: 'Developer Tools',
-        tags: [feature.name, 'vibe coding', 'production readiness', 'AI code review', content.dangerZone.riskLevel + ' risk'],
-      }),
+      section: 'Developer Tools',
+      tags: [feature.name, 'vibe coding', 'production readiness', 'AI code review', `${content.dangerZone.riskLevel} risk`],
     },
     twitter: {
       card: "summary_large_image",
       title: `${feature.name} Checklist for AI-Built Apps — Vibe Check`,
       description,
-      images: ["/vibe-check-og.png"],
+      images: [OG_IMAGE_PATH],
     },
   };
 }
@@ -75,59 +83,29 @@ export default async function FeaturePage({
   if (!feature) notFound();
 
   const content = getFeatureContent(feature.name);
-  const icon = FEATURE_ICONS[feature.id] ?? '📦';
-
-  const baseUrl = 'https://vibe-check.cloud';
-
-  const articleJsonLd = getFeatureArticleJsonLd(feature, content ?? undefined);
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
-    { name: 'Vibe Check', url: baseUrl },
-    { name: 'Features', url: `${baseUrl}/features` },
-    { name: feature.name, url: `${baseUrl}/features/${id}` },
-  ]);
-
   return (
     <div className="flex min-h-screen flex-col">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(articleJsonLd),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(breadcrumbJsonLd),
-        }}
+      <JsonLd data={getFeatureArticleJsonLd(feature, content)} />
+      <JsonLd
+        data={getBreadcrumbJsonLd([
+          { name: SITE_NAME, url: SITE_URL },
+          { name: 'Features', url: `${SITE_URL}/features` },
+          { name: feature.name, url: `${SITE_URL}/features/${id}` },
+        ])}
       />
 
       <SiteHeader backHref="/" backLabel="All features" />
 
       <main id="main-content" className="flex-1">
         <article className="mx-auto max-w-3xl px-6 py-10">
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <li>
-                <Link href="/" className="transition-colors hover:text-foreground">
-                  Vibe Check
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link href="/features" className="transition-colors hover:text-foreground">
-                  Features
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="text-foreground font-medium" aria-current="page">
-                {feature.name}
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumbs
+            parents={[{ name: 'Features', href: '/features' }]}
+            current={feature.name}
+          />
 
           <header className="mb-8 flex items-center gap-4">
             <span className="text-4xl" role="img" aria-label={`${feature.name} icon`}>
-              {icon}
+              {FEATURE_ICONS[feature.id]}
             </span>
             <div>
               <h1 className="text-3xl font-bold tracking-tight">
@@ -144,31 +122,21 @@ export default async function FeaturePage({
             helps you catch what AI missed before you ship.
           </p>
 
-          {!content ? (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">
-                  Content coming soon for this feature.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-10">
-              <DangerZoneSection dangerZone={content.dangerZone} />
-              <Separator />
-              <ApproachContent
-                featureId={id}
-                auditPrompts={content.auditPrompts}
-                checklist={content.checklist}
-              />
-              <Separator />
-              <SmartMoveSection smartMove={content.smartMove} />
-              <Separator />
-              <DidYouKnowSection didYouKnow={content.didYouKnow} />
-            </div>
-          )}
+          <div className="space-y-10">
+            <DangerZoneSection dangerZone={content.dangerZone} />
+            <Separator />
+            <ApproachContent
+              featureId={feature.id}
+              auditPrompts={content.auditPrompts}
+              checklist={content.checklist}
+            />
+            <Separator />
+            <SmartMoveSection smartMove={content.smartMove} />
+            <Separator />
+            <DidYouKnowSection didYouKnow={content.didYouKnow} />
+          </div>
 
-          <RelatedChecksSection featureId={id} />
+          <RelatedChecksSection featureId={feature.id} />
         </article>
       </main>
 
@@ -180,14 +148,7 @@ export default async function FeaturePage({
 function DangerZoneSection({
   dangerZone,
 }: {
-  dangerZone: {
-    headline: string;
-    hiddenComplexity: string;
-    failureScenario: string;
-    riskLevel: string;
-    timeToBreak: string;
-    commonMistakes: string[];
-  };
+  dangerZone: FeatureContent['dangerZone'];
 }) {
   return (
     <section className="space-y-6">
@@ -231,28 +192,13 @@ function DangerZoneSection({
 function SmartMoveSection({
   smartMove,
 }: {
-  smartMove: {
-    recommendation: string;
-    reasoning: string;
-    services: Array<{
-      name: string;
-      description: string;
-      freeTier: string;
-    }>;
-    tradeoffs: string;
-  };
+  smartMove: FeatureContent['smartMove'];
 }) {
-  const recommendationLabel = {
-    'fix-it': 'Fix it yourself',
-    'use-a-service': 'Use a service',
-    depends: 'It depends',
-  }[smartMove.recommendation] ?? smartMove.recommendation;
-
   return (
     <section className="space-y-6">
       <div className="flex items-center gap-3">
         <h2 className="text-xl font-semibold">Smart Move</h2>
-        <Badge>{recommendationLabel}</Badge>
+        <Badge>{RECOMMENDATION_LABELS[smartMove.recommendation]}</Badge>
       </div>
 
       <p className="text-muted-foreground">{smartMove.reasoning}</p>
@@ -286,7 +232,7 @@ function SmartMoveSection({
 function DidYouKnowSection({
   didYouKnow,
 }: {
-  didYouKnow: { stat: string; source: string };
+  didYouKnow: FeatureContent['didYouKnow'];
 }) {
   return (
     <section>
@@ -303,36 +249,30 @@ function DidYouKnowSection({
   );
 }
 
-function RelatedChecksSection({ featureId }: { featureId: string }) {
-  const related = getRelatedFeatures(featureId);
-  if (related.length === 0) return null;
-
+function RelatedChecksSection({ featureId }: { featureId: FeatureId }) {
   return (
     <section className="mt-10 border-t border-border pt-10">
       <h2 className="mb-4 text-xl font-semibold">Related Checks</h2>
       <div className="grid gap-3 sm:grid-cols-3">
-        {related.map((relatedFeature) => {
-          const relatedIcon = FEATURE_ICONS[relatedFeature.id] ?? '📦';
-          return (
-            <Link
-              key={relatedFeature.id}
-              href={`/features/${relatedFeature.id}`}
-              className="group rounded-lg border border-border p-4 transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-            >
-              <div className="flex items-center gap-2">
-                <span role="img" aria-label={relatedFeature.name}>
-                  {relatedIcon}
-                </span>
-                <span className="font-medium group-hover:underline">
-                  {relatedFeature.name}
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {relatedFeature.shortDescription}
-              </p>
-            </Link>
-          );
-        })}
+        {getRelatedFeatures(featureId).map((relatedFeature) => (
+          <Link
+            key={relatedFeature.id}
+            href={`/features/${relatedFeature.id}`}
+            className="group rounded-lg border border-border p-4 transition-colors hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+          >
+            <div className="flex items-center gap-2">
+              <span role="img" aria-label={relatedFeature.name}>
+                {FEATURE_ICONS[relatedFeature.id]}
+              </span>
+              <span className="font-medium group-hover:underline">
+                {relatedFeature.name}
+              </span>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {relatedFeature.shortDescription}
+            </p>
+          </Link>
+        ))}
       </div>
     </section>
   );

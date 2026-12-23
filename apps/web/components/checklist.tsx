@@ -7,11 +7,12 @@ import {
   useProgressStore,
   useProgressHydration,
 } from '@/lib/stores/progress.store';
-import type { ChecklistItem } from '@/lib/types/game';
+import type { ResolvedApproach } from '@/lib/stores/approach.store';
+import type { ChecklistItem } from '@/lib/types/feature-content';
 
 interface ChecklistProps {
   featureId: string;
-  approach: 'service' | 'diy';
+  approach: ResolvedApproach;
   items: ChecklistItem[];
 }
 

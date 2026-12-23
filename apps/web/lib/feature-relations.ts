@@ -1,6 +1,6 @@
-import { FEATURES } from '@/lib/features';
+import { FEATURES, type Feature, type FeatureId } from '@/lib/features';
 
-const RELATIONS: Record<string, string[]> = {
+const RELATIONS: Record<FeatureId, FeatureId[]> = {
   auth: ['payments', 'crm', 'email'],
   payments: ['auth', 'data-export', 'monitoring'],
   'file-uploads': ['auth', 'monitoring', 'search'],
@@ -22,11 +22,8 @@ const RELATIONS: Record<string, string[]> = {
   maps: ['search', 'analytics', 'monitoring'],
 };
 
-const featureMap = new Map(FEATURES.map((feature) => [feature.id, feature]));
-
-export function getRelatedFeatures(featureId: string) {
-  const relatedIds = RELATIONS[featureId] ?? [];
-  return relatedIds
-    .map((id) => featureMap.get(id))
-    .filter((feature) => feature !== undefined);
+export function getRelatedFeatures(featureId: FeatureId): Feature[] {
+  return RELATIONS[featureId].flatMap((relatedId) =>
+    FEATURES.filter((feature) => feature.id === relatedId)
+  );
 }

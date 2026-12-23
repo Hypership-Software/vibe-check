@@ -1,7 +1,9 @@
 import { createStore, useStore } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createHydration } from '@/lib/stores/create-hydration';
-import { Approach } from '@/lib/types/game';
+
+export type ResolvedApproach = 'service' | 'diy';
+export type Approach = ResolvedApproach | 'unknown';
 
 interface ApproachState {
   approaches: Record<string, Approach>;
@@ -29,7 +31,6 @@ export const useApproachStore = <T>(
 
 export const { useHydration: useApproachHydration } = createHydration(approachStore);
 
-export function resolveApproach(value: Approach | undefined): 'service' | 'diy' {
-  if (value === 'diy') return 'diy';
-  return 'service';
+export function resolveApproach(value: Approach): ResolvedApproach {
+  return value === 'unknown' ? 'service' : value;
 }

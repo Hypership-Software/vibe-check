@@ -1,10 +1,18 @@
-import type { Feature } from '@/lib/types/game';
+import type { Feature } from '@/lib/features';
+import { OG_IMAGE_PATH, REPO_URL, SITE_NAME, SITE_URL } from '@/lib/site';
+import type { FeatureContent } from '@/lib/types/feature-content';
 
-const BASE_URL = 'https://vibe-check.cloud';
-const SITE_NAME = 'Vibe Check';
+const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`;
 
-export function safeJsonLd(data: Record<string, unknown>): string {
-  return JSON.stringify(data).replace(/</g, '\\u003c');
+const SITE_ORGANIZATION = {
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: SITE_URL,
+};
+
+export interface Faq {
+  question: string;
+  answer: string;
 }
 
 export function getWebsiteJsonLd() {
@@ -12,16 +20,14 @@ export function getWebsiteJsonLd() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    url: BASE_URL,
+    url: SITE_URL,
     description:
       'Open source Claude Code plugin that scans AI-generated codebases for hidden production risks across security, payments, auth, and more.',
     publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: BASE_URL,
+      ...SITE_ORGANIZATION,
       logo: {
         '@type': 'ImageObject',
-        url: `${BASE_URL}/vibe-check-og.png`,
+        url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
       },
@@ -30,7 +36,7 @@ export function getWebsiteJsonLd() {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${BASE_URL}/#check-your-app`,
+        urlTemplate: `${SITE_URL}/#check-your-app`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -44,7 +50,7 @@ export function getSoftwareApplicationJsonLd() {
     name: 'vibe-check-cc',
     description:
       'CLI plugin for Claude Code that scans AI-generated codebases for hidden production risks across security, payments, auth, and more.',
-    url: BASE_URL,
+    url: SITE_URL,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'macOS, Linux, Windows',
     offers: {
@@ -54,18 +60,16 @@ export function getSoftwareApplicationJsonLd() {
     },
     author: {
       '@type': 'Organization',
-      name: 'Vibe Check',
-      url: 'https://github.com/Hypership-Software/vibe-check',
+      name: SITE_NAME,
+      url: REPO_URL,
     },
     softwareVersion: '1.3.0',
-    downloadUrl: 'https://github.com/Hypership-Software/vibe-check',
-    screenshot: `${BASE_URL}/vibe-check-og.png`,
+    downloadUrl: REPO_URL,
+    screenshot: OG_IMAGE_URL,
   };
 }
 
-export function getFaqJsonLd(
-  faqs: Array<{ question: string; answer: string }>
-) {
+export function getFaqJsonLd(faqs: readonly Faq[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -80,48 +84,51 @@ export function getFaqJsonLd(
   };
 }
 
-export function getFeatureArticleJsonLd(feature: Feature, featureContent?: {
-  dangerZone?: { headline: string; hiddenComplexity: string; riskLevel: string };
-  smartMove?: { recommendation: string; reasoning: string };
-  didYouKnow?: { stat: string; source: string };
+export function getArticleJsonLd({
+  headline,
+  description,
+  url,
+}: {
+  headline: string;
+  description: string;
+  url: string;
 }) {
-  const jsonLd: Record<string, unknown> = {
+  return {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
-    headline: `${feature.name} — Production Readiness Guide for AI-Built Apps`,
-    description: feature.shortDescription,
-    url: `${BASE_URL}/features/${feature.id}`,
-    image: `${BASE_URL}/vibe-check-og.png`,
-    author: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: BASE_URL,
-    },
+    headline,
+    description,
+    url,
+    image: OG_IMAGE_URL,
+    author: SITE_ORGANIZATION,
     publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: BASE_URL,
+      ...SITE_ORGANIZATION,
       logo: {
         '@type': 'ImageObject',
-        url: `${BASE_URL}/vibe-check-og.png`,
+        url: OG_IMAGE_URL,
       },
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${BASE_URL}/features/${feature.id}`,
+      '@id': url,
     },
+  };
+}
+
+export function getFeatureArticleJsonLd(feature: Feature, content: FeatureContent) {
+  return {
+    ...getArticleJsonLd({
+      headline: `${feature.name} — Production Readiness Guide for AI-Built Apps`,
+      description: feature.shortDescription,
+      url: `${SITE_URL}/features/${feature.id}`,
+    }),
     about: {
       '@type': 'Thing',
       name: feature.name,
       description: feature.shortDescription,
     },
+    articleBody: content.dangerZone.hiddenComplexity,
   };
-
-  if (featureContent?.dangerZone) {
-    jsonLd.articleBody = featureContent.dangerZone.hiddenComplexity;
-  }
-
-  return jsonLd;
 }
 
 export function getSoftwareSourceCodeJsonLd() {
@@ -131,7 +138,7 @@ export function getSoftwareSourceCodeJsonLd() {
     name: 'vibe-check',
     description:
       'Open-source CLI tool and Claude Code plugin that scans AI-generated codebases for hidden production risks',
-    codeRepository: 'https://github.com/Hypership-Software/vibe-check',
+    codeRepository: REPO_URL,
     programmingLanguage: 'TypeScript',
     runtimePlatform: 'Node.js',
     license: 'https://opensource.org/licenses/MIT',
@@ -139,39 +146,6 @@ export function getSoftwareSourceCodeJsonLd() {
       '@type': 'Organization',
       name: 'Hypership',
       url: 'https://hypership.tech',
-    },
-  };
-}
-
-export function getGuideArticleJsonLd(
-  headline: string,
-  description: string,
-  url: string
-) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'TechArticle',
-    headline,
-    description,
-    url,
-    image: `${BASE_URL}/vibe-check-og.png`,
-    author: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: BASE_URL,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: SITE_NAME,
-      url: BASE_URL,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${BASE_URL}/vibe-check-og.png`,
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': url,
     },
   };
 }
@@ -215,7 +189,7 @@ export function getCollectionPageJsonLd(
   };
 }
 
-export const HOME_FAQS = [
+export const HOME_FAQS: Faq[] = [
   {
     question: 'What is Vibe Check?',
     answer:

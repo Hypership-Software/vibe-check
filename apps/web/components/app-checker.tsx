@@ -6,15 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FEATURE_ICONS } from '@/lib/feature-icons';
-import {
-  getApproachFromTools,
-  TOOLS,
-  type Tool,
-  type RecommendationResult,
-} from '@/lib/recommendation-engine';
+import type { RecommendationResult } from '@/lib/recommendation-engine';
+import { TOOLS, type Tool } from '@/lib/tools';
 import { checkApp } from '@/app/actions';
 
-const RISK_STYLES: Record<string, { label: string; variant: 'destructive' | 'default' | 'secondary' }> = {
+const INITIAL_RESULT_COUNT = 7;
+
+const RISK_STYLES: Record<
+  RecommendationResult['riskLevel'],
+  { label: string; variant: 'destructive' | 'default' | 'secondary' }
+> = {
   critical: { label: 'Critical', variant: 'destructive' },
   high: { label: 'High', variant: 'default' },
   moderate: { label: 'Moderate', variant: 'secondary' },
@@ -57,15 +58,7 @@ export function AppChecker() {
     });
   }
 
-  const approachHint = selectedTools.size > 0
-    ? getApproachFromTools(Array.from(selectedTools))
-    : null;
-
-  const visibleResults = results
-    ? showAll ? results : results.slice(0, 7)
-    : null;
-
-  const hasMore = results ? results.length > 7 : false;
+  const visibleResults = showAll ? results : results?.slice(0, INITIAL_RESULT_COUNT);
 
   return (
     <section
@@ -139,7 +132,7 @@ export function AppChecker() {
           )}
         </div>
 
-        {isPending && !visibleResults && (
+        {isPending && !results && (
           <div className="mt-12">
             <div className="mb-6 mx-auto h-5 w-48 animate-pulse rounded bg-muted" />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -158,28 +151,22 @@ export function AppChecker() {
           </div>
         )}
 
-        {visibleResults && (
+        {results && visibleResults && (
           <div className="mt-12">
             <h3 className="mb-6 text-center text-lg font-semibold">
-              {results!.length === 0
-                ? 'Top features to review'
-                : `${results!.length} feature${results!.length === 1 ? '' : 's'} to review`}
+              {`${results.length} feature${results.length === 1 ? '' : 's'} to review`}
             </h3>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleResults.map((result) => {
-                const icon = FEATURE_ICONS[result.featureId] ?? '📦';
                 const risk = RISK_STYLES[result.riskLevel];
-                const href = approachHint
-                  ? `/features/${result.featureId}?approach=${approachHint}`
-                  : `/features/${result.featureId}`;
 
                 return (
-                  <Link key={result.featureId} href={href} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
+                  <Link key={result.featureId} href={`/features/${result.featureId}`} className="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
                     <Card className="h-full transition-colors hover:bg-muted/50">
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-2xl">{icon}</span>
+                          <span className="text-2xl">{FEATURE_ICONS[result.featureId]}</span>
                           <Badge variant={risk.variant} className="rounded-full">
                             {risk.label}
                           </Badge>
@@ -199,13 +186,13 @@ export function AppChecker() {
               })}
             </div>
 
-            {hasMore && !showAll && (
+            {visibleResults.length < results.length && (
               <div className="mt-6 text-center">
                 <Button
                   variant="outline"
                   onClick={() => setShowAll(true)}
                 >
-                  Show all {results!.length} results
+                  Show all {results.length} results
                 </Button>
               </div>
             )}

@@ -13,7 +13,18 @@ const DOMAINS = [
   '+ more',
 ];
 
-const TERMINAL_LINES = [
+const TERMINAL_LINE_STYLES = {
+  blank: 'h-4',
+  command: 'text-foreground',
+  info: 'text-muted-foreground',
+  header: 'font-semibold text-foreground',
+  critical: 'text-destructive',
+  high: 'text-amber-600 dark:text-amber-400',
+  summary: 'text-muted-foreground',
+  action: 'font-medium text-primary',
+};
+
+const TERMINAL_LINES: Array<{ type: keyof typeof TERMINAL_LINE_STYLES; text: string }> = [
   { type: 'command', text: '$ npx skills add Hypership-Software/vibe-check' },
   { type: 'info', text: 'Installed 8 skills to .claude/skills/vibe-check/' },
   { type: 'blank', text: '' },
@@ -31,7 +42,7 @@ const TERMINAL_LINES = [
   { type: 'blank', text: '' },
   { type: 'summary', text: 'Score: 34/100 — Critical issues blocking deployment' },
   { type: 'action', text: 'Run /fix to review and apply 4 fixable items' },
-] as const;
+];
 
 export function HeroSection() {
   return (
@@ -94,61 +105,11 @@ export function HeroSection() {
             <span className="ml-2 text-xs text-muted-foreground">terminal</span>
           </div>
           <div className="overflow-x-auto p-4 font-mono text-xs leading-relaxed sm:text-sm">
-            {TERMINAL_LINES.map((line, index) => {
-              if (line.type === 'blank') {
-                return <div key={index} className="h-4" />;
-              }
-              if (line.type === 'command') {
-                return (
-                  <div key={index} className="text-foreground">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'info') {
-                return (
-                  <div key={index} className="text-muted-foreground">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'header') {
-                return (
-                  <div key={index} className="font-semibold text-foreground">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'critical') {
-                return (
-                  <div key={index} className="text-destructive">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'high') {
-                return (
-                  <div key={index} className="text-amber-600 dark:text-amber-400">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'summary') {
-                return (
-                  <div key={index} className="text-muted-foreground">
-                    {line.text}
-                  </div>
-                );
-              }
-              if (line.type === 'action') {
-                return (
-                  <div key={index} className="font-medium text-primary">
-                    {line.text}
-                  </div>
-                );
-              }
-              return null;
-            })}
+            {TERMINAL_LINES.map((line, index) => (
+              <div key={index} className={TERMINAL_LINE_STYLES[line.type]}>
+                {line.text}
+              </div>
+            ))}
           </div>
         </div>
       </div>

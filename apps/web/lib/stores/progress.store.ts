@@ -5,7 +5,6 @@ import { createHydration } from '@/lib/stores/create-hydration';
 interface ProgressState {
   checkedItems: Record<string, string[]>;
   toggleItem: (featureId: string, item: string) => void;
-  resetFeature: (featureId: string) => void;
 }
 
 const progressStore = createStore<ProgressState>()(
@@ -21,15 +20,6 @@ const progressStore = createStore<ProgressState>()(
           return {
             checkedItems: { ...state.checkedItems, [featureId]: updated },
           };
-        }),
-      resetFeature: (featureId) =>
-        set((state) => {
-          const updated = Object.fromEntries(
-            Object.entries(state.checkedItems).filter(
-              ([key]) => key !== featureId
-            )
-          );
-          return { checkedItems: updated };
         }),
     }),
     { name: 'vibe-check-progress', skipHydration: true }

@@ -1,4 +1,11 @@
-export const FEATURE_SERVICES: Record<string, { services: string[]; context: string }> = {
+import type { FeatureName } from '@/lib/features';
+
+export interface FeatureServices {
+  services: string[];
+  context: string;
+}
+
+export const FEATURE_SERVICES: Record<FeatureName, FeatureServices> = {
   'Authentication': {
     services: [
       'Clerk - modern auth with great DX, built-in UI components',

@@ -1,18 +1,12 @@
-import { FeatureContent, FeatureContentSchema } from '@/lib/types/game';
-import { FEW_SHOT_EXAMPLES } from '@/lib/content/examples';
+import { z } from 'zod';
+import { FEATURES, type FeatureName } from '@/lib/features';
 import generatedContent from '@/lib/generated/features.json';
+import { FeatureContentSchema, type FeatureContent } from '@/lib/types/feature-content';
 
-const parsedContent: Record<string, FeatureContent> = {};
+const CONTENT_BY_FEATURE = z
+  .record(z.enum(FEATURES.map((feature) => feature.name)), FeatureContentSchema)
+  .parse(generatedContent);
 
-for (const [featureName, rawContent] of Object.entries(
-  generatedContent as Record<string, unknown>,
-)) {
-  const result = FeatureContentSchema.safeParse(rawContent);
-  if (result.success) {
-    parsedContent[featureName] = result.data;
-  }
-}
-
-export function getFeatureContent(featureName: string): FeatureContent | null {
-  return parsedContent[featureName] ?? FEW_SHOT_EXAMPLES[featureName] ?? null;
+export function getFeatureContent(featureName: FeatureName): FeatureContent {
+  return CONTENT_BY_FEATURE[featureName];
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Approach } from '@/lib/types/game';
+import type { Approach } from '@/lib/stores/approach.store';
 
 interface ApproachSelectorProps {
   value: Approach;

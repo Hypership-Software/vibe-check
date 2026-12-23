@@ -1,11 +1,19 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { SiteHeader } from '@/components/game/game-header';
-import { SiteFooter } from '@/components/site-footer';
-import { HeroSection } from '@/components/hero-section';
-import { HarnessLogos } from '@/components/harness-logos';
 import { CommandsCheatsheet } from '@/components/commands-cheatsheet';
+import { HarnessLogos } from '@/components/harness-logos';
+import { HeroSection } from '@/components/hero-section';
+import { JsonLd } from '@/components/json-ld';
+import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  getFaqJsonLd,
+  getSoftwareApplicationJsonLd,
+  getSoftwareSourceCodeJsonLd,
+  getWebsiteJsonLd,
+  HOME_FAQS,
+} from '@/lib/seo';
 
 const AppChecker = dynamic(() =>
   import('@/components/app-checker').then((mod) => mod.AppChecker)
@@ -16,42 +24,14 @@ const FaqSection = dynamic(() =>
 const InstallSection = dynamic(() =>
   import('@/components/install-section').then((mod) => mod.InstallSection)
 );
-import {
-  getWebsiteJsonLd,
-  getSoftwareApplicationJsonLd,
-  getSoftwareSourceCodeJsonLd,
-  getFaqJsonLd,
-  safeJsonLd,
-  HOME_FAQS,
-} from '@/lib/seo';
 
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(getWebsiteJsonLd()),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(getSoftwareApplicationJsonLd()),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(getSoftwareSourceCodeJsonLd()),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(getFaqJsonLd(HOME_FAQS)),
-        }}
-      />
+      <JsonLd data={getWebsiteJsonLd()} />
+      <JsonLd data={getSoftwareApplicationJsonLd()} />
+      <JsonLd data={getSoftwareSourceCodeJsonLd()} />
+      <JsonLd data={getFaqJsonLd(HOME_FAQS)} />
 
       <SiteHeader />
 

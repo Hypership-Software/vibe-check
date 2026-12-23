@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { TOOLS } from '@/lib/tools';
 
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MIN_ALPHA_RATIO = 0.5;
 
-const ToolSchema = z.enum(['lovable', 'cursor', 'bolt', 'v0', 'chatgpt', 'claude-code']);
+const ToolSchema = z.enum(TOOLS.map((tool) => tool.id));
 
 function sanitizeDescription(input: string): string {
   let sanitized = input.replace(/<[^>]*>/g, '');
@@ -36,5 +37,3 @@ export const CheckAppSchema = z.object({
     ),
   tools: z.array(ToolSchema).default([]),
 });
-
-export type CheckAppInput = z.infer<typeof CheckAppSchema>;

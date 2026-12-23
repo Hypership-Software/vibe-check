@@ -1,6 +1,4 @@
-import type { Feature } from '@/lib/types/game';
-
-export const FEATURES: Feature[] = [
+export const FEATURES = [
   {
     id: 'auth',
     name: 'Authentication',
@@ -96,4 +94,13 @@ export const FEATURES: Feature[] = [
     name: 'Maps & Location',
     shortDescription: 'Geolocation, mapping, and location-based features',
   },
-];
+] as const;
+
+export type FeatureId = (typeof FEATURES)[number]['id'];
+export type FeatureName = (typeof FEATURES)[number]['name'];
+
+export interface Feature {
+  id: FeatureId;
+  name: FeatureName;
+  shortDescription: string;
+}

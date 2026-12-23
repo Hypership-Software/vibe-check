@@ -1,6 +1,7 @@
-import { FeatureContent } from '@/lib/types/game';
+import type { FeatureName } from '@/lib/features';
+import type { FeatureContent } from '@/lib/types/feature-content';
 
-export const FEW_SHOT_EXAMPLES: Record<string, FeatureContent> = {
+export const FEW_SHOT_EXAMPLES: Partial<Record<FeatureName, FeatureContent>> = {
   Authentication: {
     dangerZone: {
       headline: 'If someone can pretend to be your user, nothing else in your app matters',

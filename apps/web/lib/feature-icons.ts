@@ -1,4 +1,6 @@
-export const FEATURE_ICONS: Record<string, string> = {
+import type { FeatureId } from '@/lib/features';
+
+export const FEATURE_ICONS: Record<FeatureId, string> = {
   'auth': '🔐',
   'payments': '💳',
   'file-uploads': '📁',

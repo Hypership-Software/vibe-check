@@ -1,21 +1,20 @@
-import { FEATURES } from '@/lib/features';
 import { getFeatureContent } from '@/lib/content/loader';
+import { FEATURES, type Feature, type FeatureId } from '@/lib/features';
+import type { FeatureContent } from '@/lib/types/feature-content';
 
-export type Tool = 'lovable' | 'cursor' | 'bolt' | 'v0' | 'chatgpt' | 'claude-code';
-
-type ApproachHint = 'service' | 'diy';
+type RiskLevel = FeatureContent['dangerZone']['riskLevel'];
 
 export interface RecommendationResult {
-  featureId: string;
+  featureId: FeatureId;
   featureName: string;
   shortDescription: string;
   headline: string;
-  riskLevel: 'moderate' | 'high' | 'critical';
-  score: number;
-  icon: string;
+  riskLevel: RiskLevel;
 }
 
-const KEYWORD_MAP: Record<string, string[]> = {
+const MAX_RECOMMENDATIONS = 7;
+
+const KEYWORD_MAP: Record<FeatureId, string[]> = {
   auth: [
     'login', 'sign up', 'signup', 'sign in', 'signin', 'account', 'password',
     'users', 'profile', 'register', 'registration', 'oauth', 'sso',
@@ -108,106 +107,48 @@ const KEYWORD_MAP: Record<string, string[]> = {
   ],
 };
 
-const ALWAYS_INCLUDE: Set<string> = new Set(['auth', 'monitoring']);
+const ALWAYS_INCLUDE: ReadonlySet<FeatureId> = new Set(['auth', 'monitoring']);
 
-const RISK_BOOST: Record<string, number> = {
+const RISK_BOOST: Record<RiskLevel, number> = {
   critical: 2,
   high: 1,
   moderate: 0,
 };
 
-const TOOL_APPROACH_MAP: Record<Tool, ApproachHint> = {
-  'lovable': 'service',
-  'bolt': 'service',
-  'v0': 'service',
-  'cursor': 'diy',
-  'chatgpt': 'diy',
-  'claude-code': 'diy',
-};
+export function toRecommendation(feature: Feature): RecommendationResult {
+  const { headline, riskLevel } = getFeatureContent(feature.name).dangerZone;
 
-export function getApproachFromTools(tools: Tool[]): ApproachHint {
-  const serviceCount = tools.filter((tool) => TOOL_APPROACH_MAP[tool] === 'service').length;
-  const diyCount = tools.filter((tool) => TOOL_APPROACH_MAP[tool] === 'diy').length;
-  return serviceCount >= diyCount ? 'service' : 'diy';
+  return {
+    featureId: feature.id,
+    featureName: feature.name,
+    shortDescription: feature.shortDescription,
+    headline,
+    riskLevel,
+  };
 }
 
-export function getRecommendations(
-  description: string,
-  maxResults: number = 7
-): RecommendationResult[] {
+function scoreRecommendation(
+  { featureId, riskLevel }: RecommendationResult,
+  description: string
+): number {
+  const keywordMatches = KEYWORD_MAP[featureId].filter((keyword) =>
+    description.includes(keyword)
+  ).length;
+  const minimumScore = ALWAYS_INCLUDE.has(featureId) ? 1 : 0;
+
+  return Math.max(keywordMatches, minimumScore) + RISK_BOOST[riskLevel];
+}
+
+export function getRecommendations(description: string): RecommendationResult[] {
   const lowerDescription = description.toLowerCase();
-  const scores: Record<string, number> = {};
 
-  for (const feature of FEATURES) {
-    const keywords = KEYWORD_MAP[feature.id] ?? [];
-    let score = 0;
-
-    for (const keyword of keywords) {
-      if (lowerDescription.includes(keyword)) {
-        score += 1;
-      }
-    }
-
-    const content = getFeatureContent(feature.name);
-    const riskLevel = content?.dangerZone.riskLevel ?? 'moderate';
-
-    if (ALWAYS_INCLUDE.has(feature.id) && description.trim().length > 0) {
-      score = Math.max(score, 1);
-    }
-
-    score += RISK_BOOST[riskLevel] ?? 0;
-
-    scores[feature.id] = score;
-  }
-
-  const results: RecommendationResult[] = FEATURES
-    .map((feature) => {
-      const content = getFeatureContent(feature.name);
-      return {
-        featureId: feature.id,
-        featureName: feature.name,
-        shortDescription: feature.shortDescription,
-        headline: content?.dangerZone.headline ?? '',
-        riskLevel: (content?.dangerZone.riskLevel ?? 'moderate') as RecommendationResult['riskLevel'],
-        score: scores[feature.id] ?? 0,
-        icon: '',
-      };
-    })
-    .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score);
-
-  if (results.length === 0) {
-    return getFallbackRecommendations(5);
-  }
-
-  return results.slice(0, maxResults);
+  return FEATURES.map(toRecommendation)
+    .map((recommendation) => ({
+      recommendation,
+      score: scoreRecommendation(recommendation, lowerDescription),
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((first, second) => second.score - first.score)
+    .slice(0, MAX_RECOMMENDATIONS)
+    .map(({ recommendation }) => recommendation);
 }
-
-function getFallbackRecommendations(count: number): RecommendationResult[] {
-  const riskOrder = { critical: 0, high: 1, moderate: 2 };
-
-  return FEATURES
-    .map((feature) => {
-      const content = getFeatureContent(feature.name);
-      return {
-        featureId: feature.id,
-        featureName: feature.name,
-        shortDescription: feature.shortDescription,
-        headline: content?.dangerZone.headline ?? '',
-        riskLevel: (content?.dangerZone.riskLevel ?? 'moderate') as RecommendationResult['riskLevel'],
-        score: 0,
-        icon: '',
-      };
-    })
-    .sort((a, b) => riskOrder[a.riskLevel] - riskOrder[b.riskLevel])
-    .slice(0, count);
-}
-
-export const TOOLS: { id: Tool; label: string }[] = [
-  { id: 'lovable', label: 'Lovable' },
-  { id: 'cursor', label: 'Cursor' },
-  { id: 'bolt', label: 'Bolt' },
-  { id: 'v0', label: 'v0' },
-  { id: 'chatgpt', label: 'ChatGPT' },
-  { id: 'claude-code', label: 'Claude Code' },
-];

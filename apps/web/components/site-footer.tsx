@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { REPO_URL } from '@/lib/site';
 
 export function SiteFooter() {
   return (
@@ -14,7 +15,7 @@ export function SiteFooter() {
           {' · '}
           Free and open source.{' '}
           <a
-            href="https://github.com/Hypership-Software/vibe-check"
+            href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-4 transition-colors hover:text-foreground"

@@ -8,5 +8,3 @@ export const FeatureMatchSchema = z.object({
     })
   ),
 });
-
-export type FeatureMatch = z.infer<typeof FeatureMatchSchema>;

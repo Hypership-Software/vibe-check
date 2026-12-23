@@ -1,11 +1,5 @@
 import { z } from 'zod';
 
-export interface Feature {
-  id: string;
-  name: string;
-  shortDescription: string;
-}
-
 const CategorySchema = z.enum(['security', 'performance', 'reliability', 'cost', 'data']);
 
 export const AuditPromptSchema = z.object({
@@ -19,8 +13,6 @@ export const ChecklistItemSchema = z.object({
   item: z.string(),
   category: CategorySchema,
 });
-
-export type Approach = 'service' | 'diy' | 'unknown';
 
 export const FeatureContentSchema = z.object({
   dangerZone: z.object({

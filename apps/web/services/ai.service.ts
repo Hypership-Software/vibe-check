@@ -1,12 +1,12 @@
 import { generateText, Output } from 'ai';
-import { AnthropicProvider, createAnthropic } from '@ai-sdk/anthropic';
+import { createAnthropic, type AnthropicProvider } from '@ai-sdk/anthropic';
 import { ANTHROPIC_API_KEY } from '@/lib/config';
-import { FEATURES } from '@/lib/features';
-import { FeatureMatchSchema, type FeatureMatch } from '@/models/feature-match-schema';
+import { FEATURES, type Feature } from '@/lib/features';
+import type { Tool } from '@/lib/tools';
+import { FeatureMatchSchema } from '@/models/feature-match-schema';
 
 class AIService {
-  private anthropic: AnthropicProvider;
-  private readonly validIds = new Set(FEATURES.map((feature) => feature.id));
+  private readonly anthropic: AnthropicProvider;
 
   private readonly systemPrompt = `You help identify which software features a user's app will need, based on their description.
 
@@ -31,8 +31,8 @@ Rules:
 
   async matchFeatures(
     description: string,
-    tools: string[] = []
-  ): Promise<FeatureMatch> {
+    tools: Tool[]
+  ): Promise<Feature[]> {
     const toolContext =
       tools.length > 0 ? `\n\nTools they're using: ${tools.join(', ')}` : '';
 
@@ -48,11 +48,9 @@ Rules:
       ],
     });
 
-    output!.features = output!.features.filter(
-      (feature) => this.validIds.has(feature.id)
+    return output.features.flatMap((match) =>
+      FEATURES.filter((feature) => feature.id === match.id)
     );
-
-    return output!;
   }
 }
 

@@ -1,12 +1,16 @@
 import { generateText, Output } from 'ai';
-import { AnthropicProvider, createAnthropic } from '@ai-sdk/anthropic';
+import { createAnthropic, type AnthropicProvider } from '@ai-sdk/anthropic';
 import { ANTHROPIC_API_KEY } from '@/lib/config';
-import { FeatureContentSchema, FeatureContent } from '@/lib/types/game';
+import { FeatureContentSchema, type FeatureContent } from '@/lib/types/feature-content';
+import { FEATURES, type FeatureName } from '@/lib/features';
 import { FEATURE_SERVICES } from '@/lib/feature-services';
 import { FEW_SHOT_EXAMPLES } from '@/lib/content/examples';
 
+const FEATURE_NAMES = FEATURES.map((feature) => feature.name);
+const BATCH_SIZE = 3;
+
 class ContentGenerationService {
-  private anthropic: AnthropicProvider;
+  private readonly anthropic: AnthropicProvider;
 
   private readonly systemPrompt = `You are writing content for "vibe-check" — a free tool that helps people who built apps with AI (using tools like Cursor, Lovable, Bolt, or ChatGPT) understand what might go wrong before it actually does.
 
@@ -50,83 +54,54 @@ Rules:
     this.anthropic = createAnthropic({ apiKey });
   }
 
-  private buildUserPrompt(
-    featureName: string,
-    featureData?: { services: string[]; context: string },
-  ): string {
-    const servicesContext = featureData
-      ? `\nKnown services for this feature:\n${featureData.services.map((service) => `- ${service}`).join('\n')}\n\nContext: ${featureData.context}`
-      : '';
+  private buildUserPrompt(featureName: FeatureName): string {
+    const { services, context } = FEATURE_SERVICES[featureName];
+    const serviceList = services.map((service) => `- ${service}`).join('\n');
 
-    return `Generate content for the feature: "${featureName}"${servicesContext}`;
+    return `Generate content for the feature: "${featureName}"\nKnown services for this feature:\n${serviceList}\n\nContext: ${context}`;
   }
 
-  private buildFewShotMessages(): Array<{ role: 'user' | 'assistant'; content: string }> {
-    const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  private buildFewShotMessages() {
+    return FEATURE_NAMES.flatMap((featureName) => {
+      const example = FEW_SHOT_EXAMPLES[featureName];
+      if (!example) return [];
 
-    for (const [featureName, content] of Object.entries(FEW_SHOT_EXAMPLES)) {
-      const featureData = FEATURE_SERVICES[featureName];
-      messages.push({
-        role: 'user',
-        content: this.buildUserPrompt(featureName, featureData),
-      });
-      messages.push({
-        role: 'assistant',
-        content: JSON.stringify(content, null, 2),
-      });
-    }
-
-    return messages;
+      return [
+        { role: 'user' as const, content: this.buildUserPrompt(featureName) },
+        { role: 'assistant' as const, content: JSON.stringify(example, null, 2) },
+      ];
+    });
   }
 
-  async generateFeatureContent(featureName: string): Promise<FeatureContent> {
-    const featureData = FEATURE_SERVICES[featureName];
-    const fewShotMessages = this.buildFewShotMessages();
-
+  async generateFeatureContent(featureName: FeatureName): Promise<FeatureContent> {
     const { output } = await generateText({
       model: this.anthropic('claude-sonnet-4-5-20250929'),
       output: Output.object({ schema: FeatureContentSchema }),
       system: this.systemPrompt,
       messages: [
-        ...fewShotMessages,
-        {
-          role: 'user',
-          content: this.buildUserPrompt(featureName, featureData),
-        },
+        ...this.buildFewShotMessages(),
+        { role: 'user', content: this.buildUserPrompt(featureName) },
       ],
     });
 
-    return output!;
+    return output;
   }
 
-  async generateAllFeatureContent(): Promise<Record<string, FeatureContent>> {
-    const featureNames = Object.keys(FEATURE_SERVICES);
-    const results: Record<string, FeatureContent> = {};
-
-    for (const [featureName, content] of Object.entries(FEW_SHOT_EXAMPLES)) {
-      results[featureName] = content;
-    }
-
-    const featuresToGenerate = featureNames.filter(
-      (featureName) => !FEW_SHOT_EXAMPLES[featureName],
+  async generateAllFeatureContent(): Promise<Partial<Record<FeatureName, FeatureContent>>> {
+    const contentByFeature = { ...FEW_SHOT_EXAMPLES };
+    const remainingNames = FEATURE_NAMES.filter(
+      (featureName) => !FEW_SHOT_EXAMPLES[featureName]
     );
 
-    const BATCH_SIZE = 3;
-    for (let i = 0; i < featuresToGenerate.length; i += BATCH_SIZE) {
-      const batch = featuresToGenerate.slice(i, i + BATCH_SIZE);
-      const batchResults = await Promise.all(
-        batch.map(async (featureName) => {
-          const content = await this.generateFeatureContent(featureName);
-          return { featureName, content };
-        }),
+    for (let start = 0; start < remainingNames.length; start += BATCH_SIZE) {
+      await Promise.all(
+        remainingNames.slice(start, start + BATCH_SIZE).map(async (featureName) => {
+          contentByFeature[featureName] = await this.generateFeatureContent(featureName);
+        })
       );
-
-      for (const { featureName, content } of batchResults) {
-        results[featureName] = content;
-      }
     }
 
-    return results;
+    return contentByFeature;
   }
 }
 

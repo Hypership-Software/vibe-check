@@ -12,7 +12,6 @@ A living, AI-aggregated field guide for vibe coders — helping developers under
 - [shadcn/ui](https://ui.shadcn.com/docs) - UI components
 - [Zod](https://zod.dev/) - Schema validation
 - [Zustand](https://zustand.docs.pmnd.rs/) - Client state management
-- [Luxon](https://moment.github.io/luxon/) - Date/time manipulation
 
 ### AI
 
@@ -25,6 +24,7 @@ npm run dev       # Start development server
 npm run build     # Build for production
 npm run start     # Start production server
 npm run lint      # Run ESLint
+npm run test      # Run unit tests (node:test via tsx)
 ```
 
 ## Architecture
@@ -38,6 +38,9 @@ npm run lint      # Run ESLint
 │   └── *.service.ts
 ├── lib/
 │   ├── config.ts           # Centralized environment variables
+│   ├── site.ts             # Site name, URLs and OG image
+│   ├── features.ts         # Feature list; FeatureId and FeatureName derive from it
+│   ├── guides.ts           # Guide list; drives related guides, sitemap and llms.txt
 │   ├── stores/             # Zustand stores for client state
 │   │   └── *.store.ts
 └── public/                 # Static assets
@@ -116,25 +119,17 @@ users.map((u) => u.email);
 items.filter((i) => i.isActive);
 ```
 
+## Adding a Guide
+
+1. Add an entry to `GUIDES` and `RELATED_GUIDES` in `lib/guides.ts`.
+2. Create `app/guides/<slug>/page.tsx` using `GuideLayout` and `buildPageMetadata`.
+
 ## Utility Functions
 
-Import from `@/lib/utils`:
+Merge class names with `cn` from `@/lib/utils`:
 
 ```typescript
-import { cn, formatDate, formatRelative, debounce } from "@/lib/utils";
-
-// Class name merging (shadcn/ui)
 cn("text-sm", isActive && "text-blue-500");
-
-// Date formatting with Luxon
-formatDate(new Date()); // "Jan 15, 2024"
-formatDate("2024-01-15", "yyyy-MM-dd"); // "2024-01-15"
-formatRelative(new Date()); // "2 hours ago"
-
-// Debounce function calls
-const debouncedSearch = debounce((query: string) => {
-  // search logic
-}, 300);
 ```
 
 **Important:** Import environment variables from `@/lib/config`:

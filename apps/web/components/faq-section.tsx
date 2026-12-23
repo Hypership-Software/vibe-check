@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import type { Faq } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
 interface FaqSectionProps {
-  faqs: Array<{ question: string; answer: string }>;
+  faqs: Faq[];
 }
 
 export function FaqSection({ faqs }: FaqSectionProps) {

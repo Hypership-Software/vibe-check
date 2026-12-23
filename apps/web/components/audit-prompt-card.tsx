@@ -9,20 +9,14 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-
-interface AuditPromptCardProps {
-  title: string;
-  prompt: string;
-  category: string;
-  whyItMatters: string;
-}
+import type { AuditPrompt } from '@/lib/types/feature-content';
 
 export function AuditPromptCard({
   title,
   prompt,
   category,
   whyItMatters,
-}: AuditPromptCardProps) {
+}: AuditPrompt) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {

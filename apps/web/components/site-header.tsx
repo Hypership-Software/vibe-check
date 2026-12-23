@@ -1,28 +1,15 @@
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import { ModeToggle } from '@/components/mode-toggle';
+import { REPO_URL } from '@/lib/site';
 
 interface SiteHeaderProps {
   backHref?: string;
   backLabel?: string;
-  className?: string;
 }
 
-export function SiteHeader({
-  backHref,
-  backLabel,
-  className,
-}: SiteHeaderProps) {
+export function SiteHeader({ backHref, backLabel }: SiteHeaderProps) {
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-50',
-        'flex items-center justify-between px-6 py-4 lg:px-8',
-        'border-b border-border',
-        'bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60',
-        className
-      )}
-    >
+    <header className="sticky top-0 z-50 flex items-center justify-between border-b border-border bg-background/95 px-6 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:px-8">
       <div className="flex items-center gap-4">
         <Link
           href="/"
@@ -59,7 +46,7 @@ export function SiteHeader({
 
       <div className="flex items-center gap-2">
         <a
-          href="https://github.com/Hypership-Software/vibe-check"
+          href={REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

@@ -1,49 +1,25 @@
 import Link from 'next/link';
-import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/game/game-header';
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { JsonLd } from '@/components/json-ld';
+import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { SiteFooter } from '@/components/site-footer';
-import { getFaqJsonLd, getBreadcrumbJsonLd, safeJsonLd } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { getBreadcrumbJsonLd, getFaqJsonLd } from '@/lib/seo';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
-const BASE_URL = 'https://vibe-check.cloud';
-const PAGE_URL = `${BASE_URL}/learn`;
-
-export const metadata: Metadata = {
-  title:
-    'Learn About Vibe Coding, Vibe Testing & AI Code Safety | vibe-check',
+export const metadata = buildPageMetadata({
+  title: 'Learn About Vibe Coding, Vibe Testing & AI Code Safety | vibe-check',
   description:
     'What is vibe coding? What is vibe testing? Learn about AI-assisted code generation, its risks, and how to make AI-generated code production ready. A practical knowledge base for developers using Claude Code, Cursor, Lovable, Bolt, v0, and Copilot.',
-  alternates: {
-    canonical: PAGE_URL,
-  },
-  openGraph: {
-    title:
-      'Learn About Vibe Coding, Vibe Testing & AI Code Safety | vibe-check',
-    description:
-      'What is vibe coding? What is vibe testing? Learn about AI-assisted code generation, its risks, and how to make AI-generated code production ready.',
-    url: PAGE_URL,
-    images: [
-      {
-        url: '/vibe-check-og.png',
-        width: 1200,
-        height: 630,
-        alt: 'Learn About Vibe Coding & AI Code Safety — Vibe Check',
-      },
-    ],
-    type: 'article',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title:
-      'Learn About Vibe Coding, Vibe Testing & AI Code Safety | vibe-check',
-    description:
-      'What is vibe coding? What is vibe testing? Learn about AI-assisted code generation, its risks, and how to make AI-generated code production ready.',
-    images: ['/vibe-check-og.png'],
-  },
-};
+  path: '/learn',
+  imageAlt: 'Learn About Vibe Coding & AI Code Safety — Vibe Check',
+  socialDescription:
+    'What is vibe coding? What is vibe testing? Learn about AI-assisted code generation, its risks, and how to make AI-generated code production ready.',
+});
 
 const FAQ_ITEMS = [
   {
@@ -104,48 +80,21 @@ const FAQ_ITEMS = [
 ];
 
 export default function LearnPage() {
-  const faqJsonLd = getFaqJsonLd(FAQ_ITEMS);
-
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
-    { name: 'Vibe Check', url: BASE_URL },
-    { name: 'Learn', url: PAGE_URL },
-  ]);
-
   return (
     <div className="flex min-h-screen flex-col">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(faqJsonLd),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: safeJsonLd(breadcrumbJsonLd),
-        }}
+      <JsonLd data={getFaqJsonLd(FAQ_ITEMS)} />
+      <JsonLd
+        data={getBreadcrumbJsonLd([
+          { name: SITE_NAME, url: SITE_URL },
+          { name: 'Learn', url: `${SITE_URL}/learn` },
+        ])}
       />
 
       <SiteHeader backHref="/" backLabel="Home" />
 
       <main id="main-content" className="flex-1">
         <article className="mx-auto max-w-3xl px-6 py-10">
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-foreground"
-                >
-                  Vibe Check
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="font-medium text-foreground" aria-current="page">
-                Learn
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumbs current="Learn" />
 
           <header className="mb-8">
             <Badge className="mb-4">Knowledge Base</Badge>

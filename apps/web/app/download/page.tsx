@@ -1,46 +1,23 @@
 import Link from 'next/link';
-import type { Metadata } from 'next';
-import { SiteHeader } from '@/components/game/game-header';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { SiteFooter } from '@/components/site-footer';
+import { SiteHeader } from '@/components/site-header';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { REPO_URL } from '@/lib/site';
 
-const BASE_URL = 'https://vibe-check.cloud';
-const PAGE_URL = `${BASE_URL}/download`;
-const DOWNLOAD_URL =
-  'https://github.com/Hypership-Software/vibe-check/releases/latest/download/vibe-check-universal.zip';
+const DOWNLOAD_URL = `${REPO_URL}/releases/latest/download/vibe-check-universal.zip`;
 
-export const metadata: Metadata = {
+export const metadata = buildPageMetadata({
   title: 'Download Vibe Check — Free Production Readiness Scanner',
   description:
     'Download Vibe Check free. One ZIP, works with Claude Code, Cursor, Gemini CLI, Copilot, and more. Scans your AI-built app for security and production risks.',
-  alternates: {
-    canonical: PAGE_URL,
-  },
-  openGraph: {
-    title: 'Download Vibe Check — Free Production Readiness Scanner',
-    description:
-      'Download Vibe Check free. One ZIP, works with Claude Code, Cursor, Gemini CLI, Copilot, and more. Scans your AI-built app for security and production risks.',
-    url: PAGE_URL,
-    images: [
-      {
-        url: '/vibe-check-og.png',
-        width: 1200,
-        height: 630,
-        alt: 'Download Vibe Check — Universal ZIP',
-      },
-    ],
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Download Vibe Check — Free Production Readiness Scanner',
-    description:
-      'Download Vibe Check free. One ZIP, works with Claude Code, Cursor, Gemini CLI, Copilot, and more. Scans your AI-built app for security and production risks.',
-    images: ['/vibe-check-og.png'],
-  },
-};
+  path: '/download',
+  imageAlt: 'Download Vibe Check — Universal ZIP',
+  type: 'website',
+});
 
 const HARNESS_INSTRUCTIONS = [
   {
@@ -92,19 +69,7 @@ export default function DownloadPage() {
 
       <main id="main-content" className="flex-1">
         <div className="mx-auto max-w-3xl px-6 py-10">
-          <nav aria-label="Breadcrumb" className="mb-6">
-            <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <li>
-                <Link href="/" className="transition-colors hover:text-foreground">
-                  Vibe Check
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="text-foreground font-medium" aria-current="page">
-                Download
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumbs current="Download" />
 
           <header className="mb-10">
             <Badge className="mb-4">Universal Download</Badge>

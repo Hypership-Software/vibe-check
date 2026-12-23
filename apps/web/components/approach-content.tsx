@@ -8,18 +8,12 @@ import {
   useApproachHydration,
   resolveApproach,
 } from '@/lib/stores/approach.store';
-import type { AuditPrompt, ChecklistItem } from '@/lib/types/game';
+import type { FeatureContent } from '@/lib/types/feature-content';
 
 interface ApproachContentProps {
   featureId: string;
-  auditPrompts: {
-    service: AuditPrompt[];
-    diy: AuditPrompt[];
-  };
-  checklist: {
-    service: ChecklistItem[];
-    diy: ChecklistItem[];
-  };
+  auditPrompts: FeatureContent['auditPrompts'];
+  checklist: FeatureContent['checklist'];
 }
 
 export function ApproachContent({
