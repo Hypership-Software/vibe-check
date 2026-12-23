@@ -26,7 +26,7 @@ const TERMINAL_LINE_STYLES = {
 
 const TERMINAL_LINES: Array<{ type: keyof typeof TERMINAL_LINE_STYLES; text: string }> = [
   { type: 'command', text: '$ npx skills add Hypership-Software/vibe-check' },
-  { type: 'info', text: 'Installed 8 skills to .claude/skills/vibe-check/' },
+  { type: 'info', text: 'Installed 6 skills to .claude/skills/vibe-check/' },
   { type: 'blank', text: '' },
   { type: 'command', text: '$ claude /check' },
   { type: 'info', text: 'Mapping codebase and running assessment...' },
