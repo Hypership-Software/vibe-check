@@ -3,11 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "dist/**", "build/**"]
-    },
-    "build:universal": {
-      "dependsOn": [],
-      "outputs": ["dist/**"]
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "dev": {
       "cache": false,
@@ -15,6 +11,7 @@
     },
     "lint": {
       "dependsOn": ["^build"]
-    }
+    },
+    "test": {}
   }
 }

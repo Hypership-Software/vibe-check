@@ -30,3 +30,6 @@ next-env.d.ts
 
 # Worktrees
 .worktrees/
+
+# Crash dumps
+*.stackdump

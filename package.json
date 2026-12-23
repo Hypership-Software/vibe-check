@@ -1,12 +1,14 @@
 {
+  "name": "vibe-check",
   "private": true,
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "test": "turbo run test"
   },
   "devDependencies": {
-    "turbo": "latest"
+    "turbo": "^2.11.13"
   },
   "packageManager": "npm@10.0.0",
   "workspaces": ["apps/*", "packages/*"]
