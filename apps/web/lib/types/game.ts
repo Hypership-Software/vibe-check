@@ -6,16 +6,18 @@ export interface Feature {
   shortDescription: string;
 }
 
+const CategorySchema = z.enum(['security', 'performance', 'reliability', 'cost', 'data']);
+
 export const AuditPromptSchema = z.object({
   title: z.string(),
   prompt: z.string(),
-  category: z.enum(['security', 'performance', 'reliability', 'cost', 'data']),
+  category: CategorySchema,
   whyItMatters: z.string(),
 });
 
 export const ChecklistItemSchema = z.object({
   item: z.string(),
-  category: z.enum(['security', 'reliability', 'performance', 'data']),
+  category: CategorySchema,
 });
 
 export type Approach = 'service' | 'diy' | 'unknown';
