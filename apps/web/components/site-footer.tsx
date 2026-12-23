@@ -13,6 +13,13 @@ export function SiteFooter() {
             All checklists
           </Link>
           {' · '}
+          <Link
+            href="/guides"
+            className="underline underline-offset-4 transition-colors hover:text-foreground"
+          >
+            All guides
+          </Link>
+          {' · '}
           Free and open source.{' '}
           <a
             href={REPO_URL}

@@ -53,7 +53,10 @@ export function GuideLayout({
 
       <main id="main-content" className="flex-1">
         <article className="mx-auto max-w-3xl px-6 py-10">
-          <Breadcrumbs current={breadcrumb} />
+          <Breadcrumbs
+            parents={[{ name: 'Guides', href: '/guides' }]}
+            current={breadcrumb}
+          />
 
           <header className="mb-8">
             <Badge className="mb-4">{badge}</Badge>

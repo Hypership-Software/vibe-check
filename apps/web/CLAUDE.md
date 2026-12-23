@@ -40,7 +40,7 @@ npm run test      # Run unit tests (node:test via tsx)
 │   ├── config.ts           # Centralized environment variables
 │   ├── site.ts             # Site name, URLs and OG image
 │   ├── features.ts         # Feature list; FeatureId and FeatureName derive from it
-│   ├── guides.ts           # Guide list; drives related guides, sitemap and llms.txt
+│   ├── guides.ts           # Guide list; drives the guides page, related guides, sitemap and llms.txt
 │   ├── stores/             # Zustand stores for client state
 │   │   └── *.store.ts
 └── public/                 # Static assets
