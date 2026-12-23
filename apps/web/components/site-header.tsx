@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { ModeToggle } from '@/components/mode-toggle';
 import { REPO_URL } from '@/lib/site';
@@ -15,10 +16,13 @@ export function SiteHeader({ backHref, backLabel }: SiteHeaderProps) {
           href="/"
           className="group flex items-center gap-3 transition-opacity hover:opacity-80"
         >
-          <img
+          <Image
             src="/vibe-check-logo.png"
             alt=""
             aria-hidden="true"
+            width={32}
+            height={32}
+            loading="eager"
             className="h-8 w-8"
           />
           <div className="hidden sm:block">
