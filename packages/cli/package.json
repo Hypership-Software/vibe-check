@@ -9,6 +9,9 @@
   "bin": {
     "vibe-check": "./bin/install.js"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "keywords": [
     "claude",
     "claude-code",

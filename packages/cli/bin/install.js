@@ -13,6 +13,14 @@ const reset = '\x1b[0m';
 
 const pkg = require('../package.json');
 
+const V1_PATHS = [
+  'commands/vibe-check/',
+  'vibe-check/',
+  'agents/vibe-mapper.md',
+  'agents/vibe-assessor.md',
+  'agents/vibe-fixer.md',
+];
+
 const args = process.argv.slice(2);
 const hasGlobal = args.includes('--global') || args.includes('-g');
 const hasLocal = args.includes('--local') || args.includes('-l');
@@ -26,7 +34,6 @@ const banner = `
 
 console.log(banner);
 
-// Show help
 if (hasHelp) {
   console.log(`  ${yellow}Usage:${reset} npx @hypership-tech/vibe-check [options]
 
@@ -49,24 +56,13 @@ if (hasHelp) {
   process.exit(0);
 }
 
-/**
- * Get the Claude config directory
- */
 function getClaudeDir(isGlobal) {
-  if (isGlobal) {
-    if (process.env.CLAUDE_CONFIG_DIR) {
-      return expandTilde(process.env.CLAUDE_CONFIG_DIR);
-    }
-    return path.join(os.homedir(), '.claude');
-  }
-  return path.join(process.cwd(), '.claude');
+  if (!isGlobal) return path.join(process.cwd(), '.claude');
+  if (process.env.CLAUDE_CONFIG_DIR) return expandTilde(process.env.CLAUDE_CONFIG_DIR);
+  return path.join(os.homedir(), '.claude');
 }
 
-/**
- * Expand ~ to home directory
- */
 function expandTilde(filePath) {
-  if (!filePath) return filePath;
   if (filePath === '~') return os.homedir();
   if (filePath.startsWith('~/') || filePath.startsWith('~\\')) {
     return path.join(os.homedir(), filePath.slice(2));
@@ -75,55 +71,45 @@ function expandTilde(filePath) {
 }
 
 /**
- * Remove a directory if it exists. Returns true if something was removed.
+ * Remove a file or directory if it exists. Returns true if something was removed.
  * Uses force so a vanished path or read-only file (common on Windows) doesn't
  * abort cleanup with a raw stack trace.
  */
-function removeDir(dir) {
-  if (!fs.existsSync(dir)) return false;
+function removePath(target) {
+  if (!fs.existsSync(target)) return false;
   try {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(target, { recursive: true, force: true });
     return true;
   } catch (err) {
-    console.error(`  ${yellow}Warning:${reset} could not remove ${dir} (${err.message}).`);
+    console.error(`  ${yellow}Warning:${reset} could not remove ${target} (${err.message}).`);
     return false;
   }
 }
 
-/**
- * Remove old scan-secrets.js hook from settings.json
- */
-function removeHooks(claudeDir) {
-  const settingsPath = path.join(claudeDir, 'settings.json');
+function isScannerHook(entry) {
+  return entry.hooks?.some((hook) => hook.command?.includes('scan-secrets.js'));
+}
 
-  if (!fs.existsSync(settingsPath)) {
-    return false;
-  }
+/**
+ * Remove the v1 secret scanner hook from settings.json. Returns true if the
+ * file changed.
+ */
+function removeScannerHook(claudeDir) {
+  const settingsPath = path.join(claudeDir, 'settings.json');
+  if (!fs.existsSync(settingsPath)) return false;
 
   try {
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    const entries = settings.hooks?.PreToolUse ?? [];
+    const remaining = entries.filter((entry) => !isScannerHook(entry));
+    if (remaining.length === entries.length) return false;
 
-    if (settings.hooks && settings.hooks.PreToolUse) {
-      const before = settings.hooks.PreToolUse.length;
-      settings.hooks.PreToolUse = settings.hooks.PreToolUse.filter(h =>
-        !(h.hooks && h.hooks.some(hook => hook.command && hook.command.includes('scan-secrets.js')))
-      );
+    settings.hooks.PreToolUse = remaining;
+    if (remaining.length === 0) delete settings.hooks.PreToolUse;
+    if (Object.keys(settings.hooks).length === 0) delete settings.hooks;
 
-      if (settings.hooks.PreToolUse.length === before) {
-        return false;
-      }
-
-      // Clean up empty arrays
-      if (settings.hooks.PreToolUse.length === 0) {
-        delete settings.hooks.PreToolUse;
-      }
-      if (Object.keys(settings.hooks).length === 0) {
-        delete settings.hooks;
-      }
-
-      fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
-      return true;
-    }
+    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+    return true;
   } catch (err) {
     console.error(
       `  ${yellow}Warning:${reset} could not update ${settingsPath} (${err.message}).`
@@ -131,14 +117,10 @@ function removeHooks(claudeDir) {
     console.error(
       `  ${dim}If a scan-secrets.js hook is present, remove it from settings.json manually.${reset}`
     );
+    return false;
   }
-
-  return false;
 }
 
-/**
- * Clean up old v1 Vibe Check files
- */
 function cleanup(isGlobal) {
   const claudeDir = getClaudeDir(isGlobal);
   const locationLabel = isGlobal ? '~/.claude' : './.claude';
@@ -151,43 +133,21 @@ function cleanup(isGlobal) {
     return;
   }
 
-  let removed = 0;
+  const removed = [];
 
-  // Remove commands/vibe-check/
-  const commandsDir = path.join(claudeDir, 'commands', 'vibe-check');
-  if (removeDir(commandsDir)) {
-    removed++;
-    console.log(`  ${green}✓${reset} Removed commands/vibe-check/`);
+  for (const item of V1_PATHS) {
+    if (removePath(path.join(claudeDir, item))) removed.push(item);
   }
 
-  // Remove vibe-check/ (references, templates, scripts, skills)
-  const vibeCheckDir = path.join(claudeDir, 'vibe-check');
-  if (removeDir(vibeCheckDir)) {
-    removed++;
-    console.log(`  ${green}✓${reset} Removed vibe-check/`);
+  if (removeScannerHook(claudeDir)) {
+    removed.push('secret scanner hook from settings.json');
   }
 
-  // Remove agents (vibe-mapper.md, vibe-assessor.md, vibe-fixer.md)
-  const agentsDir = path.join(claudeDir, 'agents');
-  if (fs.existsSync(agentsDir)) {
-    const agentFiles = ['vibe-mapper.md', 'vibe-assessor.md', 'vibe-fixer.md'];
-    for (const file of agentFiles) {
-      const agentPath = path.join(agentsDir, file);
-      if (fs.existsSync(agentPath)) {
-        fs.unlinkSync(agentPath);
-        removed++;
-        console.log(`  ${green}✓${reset} Removed agents/${file}`);
-      }
-    }
+  for (const item of removed) {
+    console.log(`  ${green}✓${reset} Removed ${item}`);
   }
 
-  // Remove old scan-secrets.js hook from settings.json
-  if (removeHooks(claudeDir)) {
-    removed++;
-    console.log(`  ${green}✓${reset} Removed secret scanner hook from settings.json`);
-  }
-
-  if (removed === 0) {
+  if (removed.length === 0) {
     console.log(`  ${yellow}No Vibe Check v1 files found.${reset}\n`);
   } else {
     console.log(`\n  ${green}Done!${reset} Old Vibe Check v1 files removed.\n`);
@@ -196,9 +156,6 @@ function cleanup(isGlobal) {
   printMigrationGuidance();
 }
 
-/**
- * Print v2.0 migration guidance
- */
 function printMigrationGuidance() {
   console.log(`  ${cyan}Vibe Check v2.0 has moved to the universal skills format!${reset}
 
@@ -210,9 +167,6 @@ function printMigrationGuidance() {
 `);
 }
 
-/**
- * Prompt for cleanup location
- */
 function promptCleanup() {
   if (!process.stdin.isTTY) {
     printMigrationGuidance();
@@ -255,19 +209,15 @@ function promptCleanup() {
   });
 }
 
-// Main
 if (hasGlobal && hasLocal) {
   console.error(`  ${yellow}Cannot specify both --global and --local${reset}\n`);
   process.exit(1);
-} else if (hasUninstall) {
-  if (!hasGlobal && !hasLocal) {
-    console.error(`  ${yellow}--uninstall requires --global or --local${reset}`);
-    console.error(`  Example: npx @hypership-tech/vibe-check --global --uninstall\n`);
-    process.exit(1);
-  }
-  cleanup(hasGlobal);
 } else if (hasGlobal || hasLocal) {
   cleanup(hasGlobal);
+} else if (hasUninstall) {
+  console.error(`  ${yellow}--uninstall requires --global or --local${reset}`);
+  console.error(`  Example: npx @hypership-tech/vibe-check --global --uninstall\n`);
+  process.exit(1);
 } else {
   promptCleanup();
 }
