@@ -35,8 +35,7 @@
       "frontmatter": {
         "keepUserInvocable": false,
         "keepArgs": false
-      },
-      "displayNames": ["VS Code Copilot", "Antigravity"]
+      }
     },
     "kiro": {
       "dir": ".kiro/skills",

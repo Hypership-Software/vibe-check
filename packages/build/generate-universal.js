@@ -12,20 +12,18 @@
 
 'use strict';
 
+const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const yaml = require('js-yaml');
-
-// ---------------------------------------------------------------------------
-// Paths
-// ---------------------------------------------------------------------------
 
 const PKG_DIR = __dirname;
 const REPO_ROOT = path.resolve(PKG_DIR, '..', '..');
 const SKILLS_DIR = path.join(REPO_ROOT, 'skills');
 const SHARED_DIR = path.join(SKILLS_DIR, 'shared');
 const DIST_DIR = path.join(REPO_ROOT, 'dist', 'universal');
+const ZIP_PATH = path.join(REPO_ROOT, 'dist', 'vibe-check-universal.zip');
 const CONFIG_PATH = path.join(PKG_DIR, 'harness-config.json');
 
 const ZIP_FLAG = process.argv.includes('--zip');
@@ -40,64 +38,20 @@ const SHARED_AGENTS = {
   fix: ['fixer.md'],
 };
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 /**
- * Recursively copy a directory, skipping .gitkeep files in the copy but
- * still creating the directory structure.
- */
-function copyDirRecursive(src, dest) {
-  fs.mkdirSync(dest, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDirRecursive(srcPath, destPath);
-    } else {
-      // Skip .gitkeep placeholders
-      if (entry.name === '.gitkeep') continue;
-      fs.copyFileSync(srcPath, destPath);
-    }
-  }
-}
-
-/**
- * Parse YAML frontmatter from a markdown string.
- * Returns { data: object, body: string } where body is everything after
- * the closing --- delimiter.
- *
- * Returns null if no frontmatter is present.
+ * Split a SKILL.md into its frontmatter mapping and the body after the closing
+ * fence. Throws when the frontmatter is missing or malformed, because every
+ * harness needs at least a name and description.
  */
 function parseFrontmatter(content) {
   // Normalize line endings so CRLF-authored files parse identically.
-  const normalized = content.replace(/\r\n/g, '\n');
+  const match = content.replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---(?=\n|$)([\s\S]*)$/);
+  if (!match) throw new Error('SKILL.md has no YAML frontmatter.');
 
-  // Must open with a --- fence on the first line.
-  if (!normalized.startsWith('---\n')) return null;
-
-  // Find the closing --- fence (on its own line, or at EOF).
-  const closeMatch = normalized.slice(4).match(/\n---(\n|$)/);
-  if (!closeMatch) return null;
-
-  const closeIdx = 4 + closeMatch.index; // index of the '\n' before closing ---
-  const rawYaml = normalized.slice(4, closeIdx);
-  // Body keeps the leading newline that followed the closing fence.
-  const body = normalized.slice(closeIdx + 4); // skip '\n---'
-
-  let data;
-  try {
-    data = yaml.load(rawYaml);
-  } catch (err) {
-    console.warn(`  [warn] Failed to parse frontmatter YAML: ${err.message}`);
-    return null;
-  }
-
-  if (data === null || data === undefined) data = {};
-  if (typeof data !== 'object' || Array.isArray(data)) {
-    console.warn('  [warn] Frontmatter is not a mapping; leaving file unchanged.');
-    return null;
+  const [, rawYaml, body] = match;
+  const data = yaml.load(rawYaml);
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('SKILL.md frontmatter is not a YAML mapping.');
   }
 
   return { data, body };
@@ -158,18 +112,12 @@ function transformFrontmatter(data, harnessConfig) {
  * Load shared content files into a map keyed by filename (e.g. "persona.md").
  */
 function loadSharedContent() {
-  const shared = {};
-  if (!fs.existsSync(SHARED_DIR)) return shared;
-
-  for (const entry of fs.readdirSync(SHARED_DIR, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.md')) {
-      shared[entry.name] = fs.readFileSync(
-        path.join(SHARED_DIR, entry.name),
-        'utf8'
-      );
-    }
-  }
-  return shared;
+  return Object.fromEntries(
+    fs
+      .readdirSync(SHARED_DIR)
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => [name, fs.readFileSync(path.join(SHARED_DIR, name), 'utf8')])
+  );
 }
 
 /**
@@ -178,12 +126,11 @@ function loadSharedContent() {
 function inlineSharedContent(content, sharedContent) {
   return content.replace(
     /<!-- inline:shared\/([\w.-]+) -->/g,
-    (match, filename) => {
-      if (sharedContent[filename] !== undefined) {
-        return sharedContent[filename];
+    (_, filename) => {
+      if (sharedContent[filename] === undefined) {
+        throw new Error(`Inline marker references missing file: shared/${filename}`);
       }
-      console.warn(`  [warn] Inline marker references missing file: shared/${filename}`);
-      return match; // leave marker in place if file not found
+      return sharedContent[filename];
     }
   );
 }
@@ -192,43 +139,34 @@ function inlineSharedContent(content, sharedContent) {
  * Process a single SKILL.md file: transform frontmatter + inline shared content.
  */
 function processSkillMd(content, harnessConfig, sharedContent) {
-  const parsed = parseFrontmatter(content);
+  const { data, body } = parseFrontmatter(content);
+  const transformedData = transformFrontmatter(data, harnessConfig);
+  const processed = `---\n${serializeFrontmatter(transformedData)}\n---${body}`;
 
-  let processed;
-  if (parsed) {
-    const transformedData = transformFrontmatter(parsed.data, harnessConfig);
-    const newFrontmatter = serializeFrontmatter(transformedData);
-    processed = `---\n${newFrontmatter}\n---${parsed.body}`;
-
-    // Round-trip guard: the regenerated frontmatter must parse back to the same
-    // keys, so a serialization regression fails the build instead of shipping
-    // corrupt frontmatter.
-    const reparsed = parseFrontmatter(processed);
-    if (!reparsed) {
-      throw new Error('Generated frontmatter no longer parses as YAML.');
-    }
-    const expected = Object.keys(transformedData).sort().join(',');
-    const actual = Object.keys(reparsed.data).sort().join(',');
-    if (expected !== actual) {
-      throw new Error(
-        `Frontmatter round-trip mismatch. expected [${expected}] got [${actual}]`
-      );
-    }
-  } else {
-    processed = content;
-  }
+  // Round-trip guard: the regenerated frontmatter must parse back to the same
+  // data, so a serialization regression fails the build instead of shipping
+  // corrupt frontmatter.
+  assert.deepStrictEqual(parseFrontmatter(processed).data, transformedData);
 
   return inlineSharedContent(processed, sharedContent);
 }
 
 /**
- * Remove dist/universal directory for a clean build.
+ * Copy the shared agents a skill reuses from the canonical source.
  */
-function cleanDist() {
-  if (fs.existsSync(DIST_DIR)) {
-    fs.rmSync(DIST_DIR, { recursive: true, force: true });
-    console.log('Cleaned dist/universal/');
+function copySharedAgents(skillName, skillDest) {
+  const sharedAgents = SHARED_AGENTS[skillName];
+  if (!sharedAgents) return;
+
+  const agentsDest = path.join(skillDest, 'agents');
+  fs.mkdirSync(agentsDest, { recursive: true });
+  for (const agentFile of sharedAgents) {
+    fs.copyFileSync(
+      path.join(SKILLS_DIR, CANONICAL_AGENTS_SKILL, 'agents', agentFile),
+      path.join(agentsDest, agentFile)
+    );
   }
+  console.log(`  copied shared agents → ${skillName}: ${sharedAgents.join(', ')}`);
 }
 
 /**
@@ -255,8 +193,8 @@ Installation:
   1. Unzip this archive (if zipped).
   2. Copy the folder matching your AI harness into your project root.
      Example (Claude Code):
-       macOS/Linux: cp -r vibe-check-universal/.claude/skills .claude/skills
-       Windows:     xcopy /E /I vibe-check-universal\\.claude\\skills .claude\\skills
+       macOS/Linux: cp -r universal/.claude/skills .claude/skills
+       Windows:     xcopy /E /I universal\\.claude\\skills .claude\\skills
   3. Follow the harness-specific setup guide at:
        https://vibe-check.cloud/download
 
@@ -265,128 +203,64 @@ Generated: ${new Date().toISOString()}
   fs.writeFileSync(path.join(DIST_DIR, 'README.txt'), content, 'utf8');
 }
 
-// ---------------------------------------------------------------------------
-// Main build
-// ---------------------------------------------------------------------------
+/**
+ * Create vibe-check-universal.zip from dist/universal/. Throws on failure so a
+ * release cannot go out without its download.
+ */
+function createZip() {
+  console.log(`Creating zip: ${path.relative(REPO_ROOT, ZIP_PATH)}`);
+  fs.rmSync(ZIP_PATH, { force: true });
+
+  if (process.platform === 'win32') {
+    execFileSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        `Compress-Archive -Path '${DIST_DIR}' -DestinationPath '${ZIP_PATH}'`,
+      ],
+      { stdio: 'inherit' }
+    );
+  } else {
+    execFileSync('zip', ['-r', ZIP_PATH, path.basename(DIST_DIR)], {
+      cwd: path.dirname(DIST_DIR),
+      stdio: 'inherit',
+    });
+  }
+}
 
 function build() {
-  console.log('=== Vibe Check — generate-universal ===');
-  console.log(`Repo root : ${REPO_ROOT}`);
-  console.log(`Skills dir: ${SKILLS_DIR}`);
-  console.log(`Dist dir  : ${DIST_DIR}`);
-  console.log('');
-
-  // Validate skills directory exists
-  if (!fs.existsSync(SKILLS_DIR)) {
-    console.error(`ERROR: skills/ directory not found at ${SKILLS_DIR}`);
-    process.exit(1);
-  }
-
-  // Load config
-  const config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
-  const { harnesses } = config;
-
-  // Load shared content for inlining
+  const { harnesses } = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
   const sharedContent = loadSharedContent();
-  console.log(
-    `Loaded shared files: ${Object.keys(sharedContent).join(', ') || '(none)'}`
-  );
-  console.log('');
-
-  // Collect skill folders (skip shared/)
-  const skillEntries = fs
+  const skillNames = fs
     .readdirSync(SKILLS_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name !== 'shared');
+    .filter((entry) => entry.isDirectory() && entry.name !== 'shared')
+    .map((entry) => entry.name);
 
-  console.log(
-    `Skill folders: ${skillEntries.map((e) => e.name).join(', ') || '(none)'}`
-  );
-  console.log('');
+  console.log(`Shared files : ${Object.keys(sharedContent).join(', ')}`);
+  console.log(`Skill folders: ${skillNames.join(', ')}\n`);
 
-  cleanDist();
-  fs.mkdirSync(DIST_DIR, { recursive: true });
+  fs.rmSync(DIST_DIR, { recursive: true, force: true });
 
-  // Process each harness
   for (const [harnessName, harnessConfig] of Object.entries(harnesses)) {
     const destBase = path.join(DIST_DIR, harnessConfig.dir, 'vibe-check');
     console.log(`[${harnessName}] → ${path.relative(REPO_ROOT, destBase)}`);
 
-    for (const skillEntry of skillEntries) {
-      const skillSrc = path.join(SKILLS_DIR, skillEntry.name);
-      const skillDest = path.join(destBase, skillEntry.name);
+    for (const skillName of skillNames) {
+      const skillDest = path.join(destBase, skillName);
+      fs.cpSync(path.join(SKILLS_DIR, skillName), skillDest, { recursive: true });
+      copySharedAgents(skillName, skillDest);
 
-      // Copy entire skill folder
-      copyDirRecursive(skillSrc, skillDest);
-
-      // Copy any shared agents this skill reuses from the canonical source.
-      const sharedAgents = SHARED_AGENTS[skillEntry.name];
-      if (sharedAgents) {
-        const agentsSrc = path.join(SKILLS_DIR, CANONICAL_AGENTS_SKILL, 'agents');
-        const agentsDest = path.join(skillDest, 'agents');
-        fs.mkdirSync(agentsDest, { recursive: true });
-        for (const agentFile of sharedAgents) {
-          const src = path.join(agentsSrc, agentFile);
-          if (!fs.existsSync(src)) {
-            console.error(
-              `ERROR: shared agent not found: skills/${CANONICAL_AGENTS_SKILL}/agents/${agentFile}`
-            );
-            process.exit(1);
-          }
-          fs.copyFileSync(src, path.join(agentsDest, agentFile));
-        }
-        console.log(`  copied shared agents → ${skillEntry.name}: ${sharedAgents.join(', ')}`);
-      }
-
-      // Transform SKILL.md if present
       const skillMdPath = path.join(skillDest, 'SKILL.md');
-      if (fs.existsSync(skillMdPath)) {
-        const original = fs.readFileSync(skillMdPath, 'utf8');
-        const transformed = processSkillMd(original, harnessConfig, sharedContent);
-        fs.writeFileSync(skillMdPath, transformed, 'utf8');
-        console.log(`  transformed SKILL.md: ${skillEntry.name}`);
-      }
+      const original = fs.readFileSync(skillMdPath, 'utf8');
+      fs.writeFileSync(skillMdPath, processSkillMd(original, harnessConfig, sharedContent), 'utf8');
     }
   }
 
-  console.log('');
   writeReadme();
-  console.log('Wrote dist/universal/README.txt');
+  if (ZIP_FLAG) createZip();
 
-  if (ZIP_FLAG) {
-    createZip();
-  }
-
-  console.log('');
-  console.log('Done.');
-}
-
-/**
- * Create vibe-check-universal.zip from dist/universal/
- */
-function createZip() {
-  const zipPath = path.join(REPO_ROOT, 'dist', 'vibe-check-universal.zip');
-  console.log(`Creating zip: ${path.relative(REPO_ROOT, zipPath)}`);
-
-  // Use platform-appropriate zip command
-  const isWindows = process.platform === 'win32';
-  try {
-    if (isWindows) {
-      // PowerShell Compress-Archive
-      execSync(
-        `powershell -Command "Compress-Archive -Path '${DIST_DIR}\\*' -DestinationPath '${zipPath}' -Force"`,
-        { stdio: 'inherit' }
-      );
-    } else {
-      execSync(`cd "${path.dirname(DIST_DIR)}" && zip -r "${zipPath}" "${path.basename(DIST_DIR)}"`, {
-        stdio: 'inherit',
-        shell: true,
-      });
-    }
-    console.log('Zip created successfully.');
-  } catch (err) {
-    console.error('Failed to create zip:', err.message);
-    console.error('Skipping zip creation. Files are available in dist/universal/');
-  }
+  console.log('\nDone.');
 }
 
 build();
