@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "node generate-universal.js",
-    "build:zip": "node generate-universal.js --zip"
+    "build:zip": "node generate-universal.js --zip",
+    "test": "node --test"
   },
   "dependencies": {
     "js-yaml": "^4.1.0"

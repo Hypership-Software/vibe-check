@@ -11,7 +11,7 @@ hooks:
     - matcher: "Write|Edit"
       hooks:
         - type: command
-          command: "node \"${SKILL_DIR}/scripts/scan-secrets.js\""
+          command: "node \"${CLAUDE_PLUGIN_ROOT}/scripts/scan-secrets.js\""
           timeout: 10
 ---
 

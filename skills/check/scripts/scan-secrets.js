@@ -89,9 +89,8 @@ function scanForSecrets(hookInput) {
           count: matches.length
         });
       }
-    } catch (regexErr) {
-      // Skip invalid regex patterns
-      continue;
+    } catch (err) {
+      console.error(`Warning: Skipped invalid secret pattern ${rule.id}: ${err.message}`);
     }
   }
 
