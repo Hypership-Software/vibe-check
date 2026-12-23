@@ -54,6 +54,8 @@ Read these as needed:
 - `agents/mapper.md` — Spawn instructions for codebase mapper
 - `agents/assessor.md` — Spawn instructions for domain assessors
 
+If these are not in this skill's folder, use the same files under `../check/agents/` from the sibling `check` skill, and put that path in the prompt of any agent you spawn.
+
 For domain criteria, read `../check/reference/domains.md` if available in a sibling directory. If not found, fall back to the inline domain summary below.
 
 <domain_summary>

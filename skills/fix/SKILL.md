@@ -29,6 +29,9 @@ Flow:
 Read these as needed:
 
 - `reference/agent-classification.md` — How to classify items as agent-fixable vs. human-required
+- `agents/fixer.md` — Spawn instructions for the fixer
+
+If `agents/fixer.md` is not in this skill's folder, use `../check/agents/fixer.md` from the sibling `check` skill, and put that path in the prompt of any agent you spawn.
 
 ## Architecture
 

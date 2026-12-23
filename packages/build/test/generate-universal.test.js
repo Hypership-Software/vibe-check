@@ -56,6 +56,27 @@ test('ships every file a skill tells the agent to read from its own folder', () 
   assert.deepEqual(missing, []);
 });
 
+test('gives source installs a sibling fallback for each agent file they lack', () => {
+  const skillsDir = path.resolve(PKG_DIR, '../../skills');
+  const unreachable = fs
+    .readdirSync(skillsDir)
+    .filter((name) => fs.existsSync(path.join(skillsDir, name, 'SKILL.md')))
+    .flatMap((name) => {
+      const content = fs.readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8');
+      return [...content.matchAll(/(?<![\w./])agents\/[\w-]+\.md/g)]
+        .map(([agent]) => agent)
+        .filter((agent) => !fs.existsSync(path.join(skillsDir, name, agent)))
+        .filter(
+          (agent) =>
+            !content.includes('../check/agents/') ||
+            !fs.existsSync(path.join(skillsDir, 'check', agent))
+        )
+        .map((agent) => `${name}: ${agent}`);
+    });
+
+  assert.deepEqual(unreachable, []);
+});
+
 test('keeps hooks, args and user-invocable for Claude Code only', () => {
   const claude = builtFrontmatter('claude', 'check');
   const cursor = builtFrontmatter('cursor', 'check');

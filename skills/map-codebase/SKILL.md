@@ -12,6 +12,8 @@ Analyze the repository at a conceptual level and produce a codebase map that sup
 
 ## Architecture
 
+`agents/mapper.md` holds the mapper's instructions. If it is not in this skill's folder, use `../check/agents/mapper.md` from the sibling `check` skill, and put that path in the prompt of any agent you spawn.
+
 **If subagent spawning is available**, spawn the mapper agent:
 
 ```
